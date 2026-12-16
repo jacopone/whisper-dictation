@@ -21,6 +21,21 @@
           pyyaml          # YAML configuration
         ]);
 
+        # Typelibs needed by `from gi.repository import GLib, Gtk`. The Gtk-4.0
+        # typelib transitively requires Graphene, Pango, GdkPixbuf and HarfBuzz,
+        # whose .typelib files live in their own packages, not in gtk4's.
+        # Note: pango/glib are multi-output derivations whose default string
+        # coercion picks the typelib-less "bin" output, hence the explicit ".out".
+        gi-typelib-path = pkgs.lib.makeSearchPath "lib/girepository-1.0" [
+          pkgs.gobject-introspection
+          pkgs.gtk4
+          pkgs.graphene
+          pkgs.pango.out
+          pkgs.gdk-pixbuf
+          pkgs.harfbuzz
+          pkgs.glib.out
+        ];
+
         # Build whisper-dictation against a given whisper.cpp package.
         # GPU acceleration comes entirely from the whisper-cli binary, so
         # swapping the whisper-cpp package is all it takes (see README,
@@ -60,7 +75,7 @@
                 pkgs.ydotool
                 pkgs.libnotify
               ]} \
-              --prefix GI_TYPELIB_PATH : "${pkgs.gtk4}/lib/girepository-1.0:${pkgs.gobject-introspection}/lib/girepository-1.0"
+              --prefix GI_TYPELIB_PATH : "${gi-typelib-path}"
 
             # Copy systemd service
             mkdir -p $out/lib/systemd/user
@@ -113,7 +128,7 @@
           shellHook = ''
             echo "🎤 Whisper Dictation Development Environment"
             echo "Run: python -m whisper_dictation.daemon"
-            export GI_TYPELIB_PATH="${pkgs.gtk4}/lib/girepository-1.0:${pkgs.gobject-introspection}/lib/girepository-1.0"
+            export GI_TYPELIB_PATH="${gi-typelib-path}"
           '';
         };
       }
